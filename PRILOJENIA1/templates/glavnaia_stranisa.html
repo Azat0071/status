@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>STATUS | БЕСШУМНОЕ ПРЕВОСХОДСТВО</title>
-    <link rel="stylesheet" href="{% static 'PRILOJENIA1/css/light-theme.css' %}">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -46,8 +45,8 @@
 
     <style>
         body {
-            background-color: #FFFFFF;
-            color: #FFFFFF;
+            background-color: #fef1f1;
+            color: #000000;
             font-family: 'Inter', sans-serif;
             font-size: 17px;
             overflow-x: hidden;
@@ -65,11 +64,11 @@
             [class*="text-[13px]"],
             [class*="text-xs"]
         ):not(i):not(svg) {
-            font-size: 14px !important;
+            font-size: 11px !important;
         }
 
         body [class*="text-sm"]:not(i):not(svg) {
-            font-size: 16px !important;
+            font-size: 14px !important;
         }
 
         /* Sharp Ultra-Thin Scrollbar */
@@ -83,7 +82,7 @@
             background: #222222;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #5a0f17;
+            background: #850310;
         }
 
         .drawer-transition {
@@ -256,6 +255,9 @@
                 </p>
 
                 <div class="flex flex-col sm:flex-row items-center gap-4 pt-4">
+                    <a href="{% url 'collection' %}" class="w-full sm:w-auto px-10 py-4 bg-white text-black text-xs uppercase tracking-[0.25em] font-extrabold hover:bg-deepBurgundy hover:text-white transition-all duration-300 text-center">
+                        СМОТРЕТЬ КОЛЛЕКЦИЮ
+                    </a>
                     <a href="#lookbook" class="w-full sm:w-auto px-10 py-4 border border-surfaceBorder text-white text-xs uppercase tracking-[0.25em] font-bold hover:border-white transition-all duration-300 text-center">
                         СОБРАТЬ КАПСУЛУ
                     </a>
@@ -292,10 +294,9 @@
                             <p class="text-[9px] font-bold tracking-[0.2em] text-deepBurgundy uppercase">
                                 STATUS
                             </p>
-                            <p class="mt-1 font-header text-sm text-white uppercase font-bold">
+                            <p class="font-header text-sm text-white uppercase font-bold">
                                 {{ featured_look.title|default:"Новая капсула" }}
                             </p>
-                            <p class="mt-1 text-[10px] text-steelGray">Трикотаж · Костюмы · Аксессуары</p>
                         </div>
                     </div>
                 </div>
@@ -319,27 +320,6 @@
         <a href="{% url 'collection' %}" class="mt-6 flex min-h-11 items-center justify-center border border-surfaceBorder text-[9px] font-bold uppercase tracking-[0.16em] text-steelGray transition-colors hover:border-white hover:text-white sm:hidden">
             Открыть весь каталог
         </a>
-    </section>
-
-    <!-- SHOPPING DETAILS -->
-    <section class="max-w-7xl mx-auto px-6 py-16 lg:px-12 lg:py-20" aria-label="Как оформить покупку">
-        <div class="grid grid-cols-1 gap-px overflow-hidden border border-surfaceBorder bg-surfaceBorder md:grid-cols-3">
-            <article class="min-h-48 bg-white p-7 sm:p-9">
-                <span class="font-header text-sm font-black text-deepBurgundy">01</span>
-                <h2 class="mt-5 font-header text-xl font-black uppercase text-white">Выберите модель</h2>
-                <p class="mt-3 text-sm leading-relaxed text-steelGray">Посмотрите описание, доступные размеры и наличие в выбранной точке.</p>
-            </article>
-            <article class="min-h-48 bg-white p-7 sm:p-9">
-                <span class="font-header text-sm font-black text-deepBurgundy">02</span>
-                <h2 class="mt-5 font-header text-xl font-black uppercase text-white">Добавьте в корзину</h2>
-                <p class="mt-3 text-sm leading-relaxed text-steelGray">Соберите отдельные вещи или оформите готовую капсулу для себя.</p>
-            </article>
-            <article class="min-h-48 bg-white p-7 sm:p-9">
-                <span class="font-header text-sm font-black text-deepBurgundy">03</span>
-                <h2 class="mt-5 font-header text-xl font-black uppercase text-white">Получите и примерьте</h2>
-                <p class="mt-3 text-sm leading-relaxed text-steelGray">Заберите заказ в магазине или уточните удобный способ получения с продавцом.</p>
-            </article>
-        </div>
     </section>
 
     <!-- INTERACTIVE LOOKBOOK / CAPSULE BUILDER -->
@@ -779,9 +759,8 @@
 
         // Закрытие поиска и быстрого просмотра по Escape
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                closeQuickView();
-            }
+            if (event.key !== 'Escape') return;
+            closeQuickView();
         });
 
         // Быстрый просмотр закрывается по клику на фон
