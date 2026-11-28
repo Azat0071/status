@@ -15,6 +15,12 @@ class Command(BaseCommand):
         username = os.environ.get("ADMIN_USERNAME", "").strip()
         password = os.environ.get("ADMIN_PASSWORD", "")
         email = os.environ.get("ADMIN_EMAIL", "").strip()
+        reset_password = os.environ.get("ADMIN_RESET_PASSWORD", "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
 
         if not username and not password and not email:
             self.stdout.write("Admin bootstrap skipped: ADMIN_* variables are not set.")
@@ -39,6 +45,21 @@ class Command(BaseCommand):
                     raise CommandError(
                         f"User '{username}' already exists but is not an administrator."
                     )
+                if reset_password:
+                    try:
+                        validate_password(password, existing_user)
+                    except ValidationError as error:
+                        raise CommandError(
+                            "ADMIN_PASSWORD does not meet the configured password requirements."
+                        ) from error
+                    existing_user.set_password(password)
+                    existing_user.save(using=using, update_fields=("password",))
+                    self.stdout.write(
+                        self.style.SUCCESS(
+                            f"Administrator '{username}' password reset successfully."
+                        )
+                    )
+                    return
                 self.stdout.write(
                     self.style.WARNING(
                         f"Administrator '{username}' already exists; account unchanged."

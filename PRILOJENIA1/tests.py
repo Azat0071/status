@@ -73,6 +73,32 @@ class BootstrapAdminCommandTests(TestCase):
         self.assertEqual(user.email, "before@example.com")
         self.assertIn("already exists", output.getvalue())
 
+    def test_existing_admin_password_can_be_reset_explicitly(self):
+        old_password = get_random_string(40)
+        new_password = get_random_string(40)
+        user = get_user_model().objects.create_superuser(
+            username="render_admin",
+            email="admin@example.com",
+            password=old_password,
+        )
+        output = StringIO()
+        with patch.dict(
+            "os.environ",
+            {
+                "ADMIN_USERNAME": "render_admin",
+                "ADMIN_PASSWORD": new_password,
+                "ADMIN_RESET_PASSWORD": "true",
+            },
+            clear=True,
+        ):
+            call_command("bootstrap_admin", stdout=output)
+
+        user.refresh_from_db()
+        self.assertFalse(user.check_password(old_password))
+        self.assertTrue(user.check_password(new_password))
+        self.assertNotIn(new_password, output.getvalue())
+        self.assertIn("password reset successfully", output.getvalue())
+
     def test_missing_environment_configuration_is_a_noop(self):
         output = StringIO()
         with patch.dict("os.environ", {}, clear=True):
