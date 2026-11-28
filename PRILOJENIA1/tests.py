@@ -134,7 +134,7 @@ class HomePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "glavnaia_stranisa.html")
         self.assertContains(response, 'id="products-data"')
-        self.assertContains(response, "Каталог скоро появится")
+        self.assertContains(response, "Добро пожаловать в STATUS!")
         self.assertContains(
             response,
             'href="#home" aria-current="page" class="text-[#b83b4b] hover:text-white',

@@ -572,7 +572,7 @@
         function renderProducts(items) {
             const container = document.getElementById('product-grid');
             if(items.length === 0) {
-                container.innerHTML = `<p class="col-span-full text-center py-16 text-sm text-steelGray">${products.length ? 'В этой категории пока нет товаров.' : 'Каталог скоро появится. Следите за обновлениями.'}</p>`;
+                container.innerHTML = `<p class="col-span-full text-center py-16 text-sm text-steelGray">${products.length ? 'В этой категории пока нет товаров.' : 'Добро пожаловать в STATUS! Скоро здесь появится наша коллекция.'}</p>`;
                 return;
             }
             container.innerHTML = items.map(p => {
