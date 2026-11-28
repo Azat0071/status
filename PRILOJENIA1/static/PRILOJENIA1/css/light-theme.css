@@ -1,0 +1,270 @@
+:root {
+    color-scheme: light;
+}
+
+html,
+body {
+    background: #ffffff !important;
+    color: #111111 !important;
+}
+
+body {
+    font-size: clamp(16px, 1.05vw, 18px) !important;
+    line-height: 1.6;
+}
+
+body p,
+body li,
+body label,
+body dd,
+body dt {
+    font-size: 1rem !important;
+    line-height: 1.65;
+}
+
+body h1 {
+    font-size: clamp(2rem, 5vw, 3.25rem) !important;
+    line-height: 1.12;
+}
+
+body h2 {
+    font-size: clamp(1.5rem, 3vw, 2.25rem) !important;
+    line-height: 1.2;
+}
+
+body h3 {
+    font-size: clamp(1.15rem, 2vw, 1.5rem) !important;
+    line-height: 1.3;
+}
+
+body button,
+body .btn,
+body [role="button"] {
+    min-height: 44px;
+}
+
+body a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+body main,
+body article,
+body section {
+    scroll-margin-top: 88px;
+}
+
+body img,
+body video,
+body canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+body table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+body [class*="container"],
+body [class*="max-w-"] {
+    margin-inline: auto;
+}
+
+body [class*="bg-obsidian"],
+body [class*="bg-surface"],
+body [class*="bg-black"],
+body [class*="bg-[#050505"],
+body [class*="bg-[#080808"],
+body [class*="bg-[#111"],
+body [class*="bg-[#222"] {
+    background-color: #ffffff !important;
+}
+
+body [class*="text-white"] {
+    color: #111111 !important;
+}
+
+body .store-plate-selected {
+    background-color: #5a0f17 !important;
+    color: #ffffff !important;
+}
+
+body .store-plate-selected :is(i, span) {
+    color: #ffffff !important;
+}
+
+body .store-plate-option {
+    background-color: #ffffff !important;
+    color: #111111 !important;
+}
+
+body .store-plate-option :is(i, span) {
+    color: #111111 !important;
+}
+
+body .store-plate-option:hover,
+body .store-plate-option:focus-visible {
+    background-color: #f3f4f6 !important;
+    border-color: #d1d5db !important;
+}
+
+body .store-plate-option:focus-visible {
+    outline: 2px solid #5a0f17;
+    outline-offset: 2px;
+}
+
+body [class*="text-steelGray"] {
+    color: #64748b !important;
+}
+
+body [class*="border-surfaceBorder"] {
+    border-color: #e5e7eb !important;
+}
+
+body #mobile-bottom-nav a:hover,
+body #mobile-bottom-nav a:focus,
+body #mobile-bottom-nav a:focus-visible,
+body #mobile-bottom-nav a:active,
+body #mobile-bottom-nav button:hover,
+body #mobile-bottom-nav button:focus,
+body #mobile-bottom-nav button:focus-visible,
+body #mobile-bottom-nav button:active,
+body nav[aria-label="Мобильная навигация"] a:hover,
+body nav[aria-label="Мобильная навигация"] a:focus,
+body nav[aria-label="Мобильная навигация"] a:focus-visible,
+body nav[aria-label="Мобильная навигация"] a:active,
+body nav[aria-label="Мобильная навигация"] button:hover,
+body nav[aria-label="Мобильная навигация"] button:focus,
+body nav[aria-label="Мобильная навигация"] button:focus-visible,
+body nav[aria-label="Мобильная навигация"] button:active,
+body .bottom-nav-item:hover,
+body .bottom-nav-item:focus,
+body .bottom-nav-item:focus-visible,
+body .bottom-nav-item:active {
+    color: #761e2a !important;
+    background-color: #fdf2f3 !important;
+}
+
+body #mobile-bottom-nav a:focus-visible,
+body #mobile-bottom-nav button:focus-visible,
+body nav[aria-label="Мобильная навигация"] a:focus-visible,
+body nav[aria-label="Мобильная навигация"] button:focus-visible,
+body .bottom-nav-item:focus-visible {
+    outline: 2px solid #761e2a !important;
+    outline-offset: -3px;
+}
+
+body [class*="hover:border-white"],
+body [class*="hover:text-white"] {
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+body header,
+body nav {
+    backdrop-filter: blur(16px);
+}
+
+body header [class*="bg-obsidian"],
+body nav[class*="bg-obsidian"],
+body footer[class*="bg-obsidian"] {
+    background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+body article,
+body [role="dialog"] {
+    border-radius: 2px;
+}
+
+body #featured article,
+body #lookbook label,
+body #quickview-modal > div {
+    background: #ffffff !important;
+    border: 1px solid #dfe3e8 !important;
+    box-shadow: 0 12px 32px rgba(17, 24, 39, 0.07);
+}
+
+body #featured article img {
+    background: #f3f4f6;
+}
+
+body #lookbook,
+body #philosophy {
+    background: #ffffff !important;
+}
+
+body #lookbook label {
+    min-height: 74px;
+}
+
+::-webkit-scrollbar-track {
+    background: #ffffff !important;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #d1d5db !important;
+}
+
+.control-panel,
+.display-area {
+    background-color: #ffffff !important;
+}
+
+.control-panel {
+    border-right-color: #e5e7eb !important;
+}
+
+.control-panel h1 {
+    color: #111111 !important;
+    border-bottom-color: #111111 !important;
+}
+
+.control-panel label,
+.status-info {
+    color: #64748b !important;
+}
+
+input,
+textarea,
+select {
+    background: #ffffff !important;
+    color: #111111 !important;
+    min-height: 44px;
+    font-size: 16px !important;
+}
+
+@media (max-width: 767px) {
+    body {
+        font-size: 16px !important;
+    }
+
+    body p,
+    body li,
+    body label,
+    body dd,
+    body dt {
+        line-height: 1.55;
+    }
+
+    body h1 {
+        font-size: clamp(1.75rem, 9vw, 2.5rem) !important;
+    }
+
+    body h2 {
+        font-size: clamp(1.35rem, 7vw, 1.75rem) !important;
+    }
+
+    body [class*="px-"] {
+        scroll-padding-inline: 16px;
+    }
+
+    body table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .control-panel {
+        width: min(280px, 78vw) !important;
+    }
+}

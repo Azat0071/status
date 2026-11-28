@@ -1,0 +1,126 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ featured_look.title }} | STATUS</title>
+    <link rel="stylesheet" href="{% static 'PRILOJENIA1/css/light-theme.css' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#080808',
+                        surface: '#111111',
+                        surfaceBorder: '#222222',
+                        accent: '#b83b4b',
+                        deepBurgundy: { DEFAULT: '#5a0f17', hover: '#7a131e' },
+                        steelGray: '#999999',
+                    },
+                    fontFamily: { header: ['"Cinzel"', 'serif'], sans: ['"Inter"', 'sans-serif'] },
+                },
+            },
+        };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .capsule-page { max-width: 1180px; margin: 0 auto; padding: 32px 20px 72px; }
+        .capsule-back { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: #5a0f17; font-weight: 700; text-decoration: none; }
+        .capsule-heading { margin: 28px 0; }
+        .capsule-heading p { color: #761e2a; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .capsule-heading h1 { margin-top: 8px; font-size: clamp(2rem, 6vw, 3.5rem); }
+        .capsule-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); gap: 32px; align-items: start; }
+        .capsule-hero-image { display: block; width: 100%; max-height: 760px; object-fit: cover; background: #f3f4f6; border: 3px solid #5a0f17; outline: 1px solid #d6b7ba; outline-offset: 5px; box-shadow: 0 16px 38px rgb(15 23 42 / 18%); }
+        .capsule-products { display: grid; gap: 16px; }
+        .capsule-product { padding: 22px; border: 2px solid #5a0f17; background: #fff; box-shadow: 0 8px 24px rgb(15 23 42 / 7%); }
+        .capsule-product h2 { margin: 0; font-size: 20px; }
+        .capsule-product-category { margin: 6px 0 16px; color: #64748b; font-size: 14px; }
+        .capsule-product dl { display: grid; gap: 10px; margin: 0; }
+        .capsule-product dl div { display: grid; grid-template-columns: 100px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid #e5e7eb; }
+        .capsule-product dt { font-weight: 700; }
+        .capsule-product dd { margin: 0; color: #475569; }
+        .capsule-product-description { white-space: pre-line; line-height: 1.6; }
+        .capsule-product-price { margin: 0 0 12px; font-size: 18px; font-weight: 800; }
+        .capsule-product-link { display: inline-flex; margin-top: 16px; padding: 10px 14px; border: 1px solid #5a0f17; color: #5a0f17; font-weight: 700; text-decoration: none; }
+        .capsule-product-link:hover { background: #5a0f17; color: #fff; }
+        .capsule-cart-button { display: block; width: 100%; margin-top: 12px; padding: 13px 16px; border: 0; background: #5a0f17; color: #fff; cursor: pointer; font: inherit; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+        .capsule-cart-button:hover:not(:disabled) { background: #7a131e; }
+        .capsule-cart-button:disabled { background: #d1d5db; color: #475569; cursor: not-allowed; }
+        .capsule-empty { padding: 24px; border: 1px solid #e5e7eb; color: #64748b; }
+        @media (max-width: 767px) {
+            .capsule-page { padding: 20px 16px 48px; }
+            .capsule-hero { grid-template-columns: 1fr; gap: 20px; }
+            .capsule-hero-image { max-height: 65vh; }
+        }
+    </style>
+</head>
+<body>
+    <main class="capsule-page">
+        <a class="capsule-back" href="{% url 'home' %}">
+            &larr;
+            На главную
+        </a>
+        <header class="capsule-heading">
+            <p>Капсула STATUS</p>
+            <h1>{{ featured_look.title }}</h1>
+        </header>
+        <div class="capsule-hero">
+            <img class="capsule-hero-image" src="{{ featured_look.image.url }}" alt="{{ featured_look.title }}">
+            <section aria-label="Состав капсулы" class="capsule-products">
+                {% for item in featured_products %}
+                    <article class="capsule-product">
+                        <h2>{{ item.product.name }}</h2>
+                        <p class="capsule-product-category">{{ item.product.get_category_display }}</p>
+                        <p class="capsule-product-price">{{ item.product.price_label }} сом</p>
+                        <dl>
+                            {% if item.product.description %}
+                                <div><dt>Описание</dt><dd class="capsule-product-description">{{ item.product.description|linebreaksbr }}</dd></div>
+                            {% endif %}
+                            {% if item.product.brand %}
+                                <div><dt>Бренд</dt><dd>{{ item.product.brand }}</dd></div>
+                            {% endif %}
+                            {% if item.product.color %}
+                                <div><dt>Цвет</dt><dd>{{ item.product.color }}</dd></div>
+                            {% endif %}
+                            {% if item.product.material %}
+                                <div><dt>Материал</dt><dd>{{ item.product.material }}</dd></div>
+                            {% endif %}
+                            <div>
+                                <dt>Размеры в наличии</dt>
+                                <dd>
+                                    {% for size, quantity in item.sizes %}
+                                        {{ size }}{% if not forloop.last %}, {% endif %}
+                                    {% empty %}
+                                        Сейчас нет в наличии
+                                    {% endfor %}
+                                </dd>
+                            </div>
+                        </dl>
+                        <a class="capsule-product-link" href="{% url 'product_detail' item.product.pk %}">Подробнее о товаре</a>
+                        {% if item.cart_store_id %}
+                            <button
+                                type="button"
+                                class="capsule-cart-button"
+                                data-cart-add="{{ item.product.pk }}"
+                                data-cart-store="{{ item.cart_store_id }}"
+                                data-cart-name="{{ item.product.name }}"
+                                data-cart-price="{{ item.product.price }}"
+                                data-cart-image="{{ item.product.image.url }}"
+                                data-cart-sku="{{ item.product.sku|default:'' }}"
+                                data-cart-limit="{{ item.cart_stock }}"
+                            >Добавить в корзину</button>
+                        {% else %}
+                            <button type="button" class="capsule-cart-button" disabled>Нет в наличии</button>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <p class="capsule-empty">Товары в эту капсулу пока не добавлены.</p>
+                {% endfor %}
+            </section>
+        </div>
+    </main>
+    {% include "includes/cart_drawer.html" %}
+</body>
+</html>

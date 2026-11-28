@@ -14,6 +14,7 @@ from django.utils.crypto import get_random_string
 
 from .models import (
     CustomerProfile,
+    FeaturedLook,
     Order,
     OrderItem,
     Product,
@@ -118,6 +119,88 @@ class HomePageTests(TestCase):
         self.assertNotContains(response, "ПОРТНОВСКОЕ МАСТЕРСТВО")
         self.assertNotContains(response, "ОГРАНИЧЕННАЯ СЕРИЯ")
         self.assertNotContains(response, "50 экземпляров")
+
+    def test_featured_look_uses_admin_image_and_lists_product_details(self):
+        image_bytes = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01"
+            b"\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
+            b"\x00\x00\x00\x0bIDAT\x08\xd7c\xf8\xcf\xc0\x00\x00"
+            b"\x03\x01\x01\x00\xc9\xfe\x92\xef\x00\x00\x00\x00"
+            b"IEND\xaeB`\x82"
+        )
+        product = Product.objects.create(
+            name="Комплектное поло",
+            category=Product.Category.KNIT,
+            price=5000,
+            description="Поло для комплекта",
+            image=SimpleUploadedFile(
+                "product.png", image_bytes, content_type="image/png"
+            ),
+            brand="STATUS",
+            color="Молочный",
+            material="Хлопок",
+        )
+        ProductSize.objects.create(
+            product=product,
+            store=self.store,
+            size="M",
+            quantity=2,
+        )
+        look = FeaturedLook.objects.create(
+            title="Городской комплект",
+            image=SimpleUploadedFile(
+                "look.png", image_bytes, content_type="image/png"
+            ),
+        )
+        look.products.add(product)
+
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Открыть капсулу")
+        self.assertContains(response, "Открыть капсулу")
+        self.assertEqual(response.context["featured_look"], look)
+        self.assertContains(response, reverse("featured_look_detail", args=[look.pk]))
+
+        detail = self.client.get(reverse("featured_look_detail", args=[look.pk]))
+
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "Комплектное поло")
+        self.assertContains(detail, "5 000 сом")
+        self.assertContains(detail, "STATUS")
+        self.assertContains(detail, "Молочный")
+        self.assertContains(detail, "Хлопок")
+        self.assertContains(detail, "Описание")
+        self.assertContains(detail, "Поло для комплекта")
+        self.assertContains(detail, "Размеры в наличии")
+        self.assertContains(detail, "capsule-product")
+        self.assertContains(detail, "Добавить в корзину")
+        self.assertContains(detail, f'data-cart-add="{product.pk}"')
+        self.assertContains(detail, f'data-cart-store="{self.store.pk}"')
+        self.assertContains(detail, 'data-cart-limit="2"')
+        self.assertContains(detail, 'id="cart-drawer"')
+        self.assertContains(detail, "M")
+
+    def test_unknown_url_renders_custom_not_found_page(self):
+        response = self.client.get("/not-a-real-page/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Страница не найдена", status_code=404)
+        self.assertContains(response, "Page not found", status_code=404)
+
+    def test_unknown_admin_url_renders_custom_not_found_page(self):
+        response = self.client.get("/my_master/bmhjk")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Страница не найдена", status_code=404)
+        self.assertContains(response, "Page not found", status_code=404)
+
+    @override_settings(DEBUG=False)
+    def test_unknown_url_renders_custom_not_found_page_when_debug_is_disabled(self):
+        response = self.client.get("/not-a-real-page/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Страница не найдена", status_code=404)
 
     def test_store_locations_link_to_their_2gis_search(self):
         Store.objects.create(
@@ -362,10 +445,30 @@ class HomePageTests(TestCase):
             price=5000,
             description="Тестовая галерея",
             image=SimpleUploadedFile("main.png", png_data, content_type="image/png"),
+            brand="STATUS",
+            color="Молочный",
+            material="Хлопок",
+            sku="POLO-01",
         )
         ProductImage.objects.create(
             product=product,
             image=SimpleUploadedFile("side.png", png_data, content_type="image/png"),
+        )
+        ProductSize.objects.create(
+            product=product,
+            store=self.store,
+            size="M",
+            quantity=2,
+        )
+        other_store = Store.objects.create(
+            name="Киевская",
+            address="ул. Киевская, 168",
+        )
+        ProductSize.objects.create(
+            product=product,
+            store=other_store,
+            size="L",
+            quantity=1,
         )
 
         response = self.client.get(reverse("product_detail", args=[product.pk]))
@@ -373,6 +476,18 @@ class HomePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'data-gallery-image')
         self.assertContains(response, "/media/products/gallery/side.png")
+        for detail in ("Описание и характеристики", "Тестовая галерея", "Бренд", "Цвет", "Материал", "Артикул"):
+            self.assertContains(response, detail)
+        self.assertContains(response, "Размеры и наличие")
+        self.assertContains(response, "Чуй · пр. Чуй, 322")
+        self.assertContains(response, "Размер M — 2 шт.")
+        self.assertContains(response, "Киевская · ул. Киевская, 168")
+        self.assertContains(response, "Размер L — 1 шт.")
+        content = response.content.decode()
+        self.assertLess(content.index("Описание и характеристики"), content.index("Наличие и размеры"))
+        self.assertLess(content.index("Бренд"), content.index("Цвет"))
+        self.assertLess(content.index("Цвет"), content.index("Материал"))
+        self.assertLess(content.index("Материал"), content.index("Артикул"))
 
     def test_collection_search_includes_search_keywords(self):
         png_data = (
@@ -463,35 +578,117 @@ class AdminUserManagementTests(TestCase):
         self.assertFalse(user.is_active)
         self.assertFalse(Session.objects.filter(session_key=session_key).exists())
 
+    def test_admin_can_delete_selected_user_with_orders_and_order_items(self):
+        user = get_user_model().objects.create_user(
+            username="customer-with-order",
+            first_name="Покупатель",
+            password="strong-password",
+        )
+        order = Order.objects.create(
+            user=user,
+            customer_name="Покупатель",
+            customer_phone="",
+            delivery_address="",
+            total_price=5000,
+        )
+        order_item = OrderItem.objects.create(
+            order=order,
+            product=None,
+            product_name="Поло STATUS",
+            quantity=1,
+            unit_price=5000,
+        )
+
+        payload = {
+            "action": "delete_selected",
+            "_selected_action": [str(user.pk)],
+            "index": "0",
+        }
+        confirmation = self.client.post(self.user_list_url, payload)
+
+        self.assertEqual(confirmation.status_code, 200)
+        self.assertContains(confirmation, "Поло STATUS")
+
+        response = self.client.post(
+            self.user_list_url,
+            {**payload, "post": "yes"},
+        )
+
+        self.assertRedirects(response, self.user_list_url)
+        self.assertFalse(get_user_model().objects.filter(pk=user.pk).exists())
+        self.assertFalse(Order.objects.filter(pk=order.pk).exists())
+        self.assertFalse(OrderItem.objects.filter(pk=order_item.pk).exists())
+
 
 class CustomerAccountTests(TestCase):
-    def test_customer_can_register_without_phone_verification_and_is_logged_in(self):
+    def test_customer_can_register_with_only_name_and_password(self):
         registration_page = self.client.get(reverse("register"))
         self.assertEqual(registration_page.status_code, 200)
-        self.assertContains(registration_page, "Номер телефона")
+        self.assertContains(registration_page, "Имя и фамилия")
+        self.assertNotContains(registration_page, "Номер телефона")
+        self.assertNotContains(registration_page, "Адрес доставки")
         self.assertNotContains(registration_page, "Telegram")
 
         response = self.client.post(
             reverse("register"),
             {
-                "phone": "+996 (700) 123-456",
                 "first_name": "Айжан Тестова",
                 "password1": "STATUS-strong-password-2026!",
                 "password2": "STATUS-strong-password-2026!",
             },
         )
 
-        user = get_user_model().objects.get(username="+996700123456")
+        user = get_user_model().objects.get(first_name="Айжан Тестова")
         self.assertRedirects(response, reverse("customer_profile"))
         self.assertEqual(user.first_name, "Айжан Тестова")
         self.assertEqual(user.email, "")
         self.assertTrue(user.check_password("STATUS-strong-password-2026!"))
-        self.assertEqual(user.customer_profile.phone, "+996700123456")
+        self.assertEqual(user.customer_profile.phone, "")
         self.assertEqual(int(self.client.session[SESSION_KEY]), user.pk)
 
-    def test_registration_rejects_a_phone_already_in_use(self):
+    def test_registered_customer_can_log_in_with_name_and_password(self):
+        response = self.client.post(
+            reverse("register"),
+            {
+                "first_name": "Айжан Тестова",
+                "password1": "STATUS-strong-password-2026!",
+                "password2": "STATUS-strong-password-2026!",
+            },
+        )
+
+        self.assertRedirects(response, reverse("customer_profile"))
+        user = get_user_model().objects.get(first_name="Айжан Тестова")
+        self.client.logout()
+
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "Айжан Тестова",
+                "password": "STATUS-strong-password-2026!",
+            },
+        )
+
+        self.assertRedirects(response, "/")
+        self.assertEqual(int(self.client.session[SESSION_KEY]), user.pk)
+        self.assertEqual(user.customer_profile.phone, "")
+
+    def test_registration_does_not_require_phone(self):
+        response = self.client.post(
+            reverse("register"),
+            {
+                "first_name": "Айжан Тестова",
+                "password1": "STATUS-strong-password-2026!",
+                "password2": "STATUS-strong-password-2026!",
+            },
+        )
+
+        self.assertRedirects(response, reverse("customer_profile"))
+        user = get_user_model().objects.get(first_name="Айжан Тестова")
+        self.assertEqual(user.customer_profile.phone, "")
+
+    def test_registration_rejects_a_name_already_in_use(self):
         user = get_user_model().objects.create_user(
-            username="+996700123456",
+            username="existing-customer",
             first_name="Существующий покупатель",
             password="STATUS-strong-password-2026!",
         )
@@ -500,15 +697,14 @@ class CustomerAccountTests(TestCase):
         response = self.client.post(
             reverse("register"),
             {
-                "phone": "+996700123456",
-                "first_name": "Другой человек",
+                "first_name": "Существующий покупатель",
                 "password1": "STATUS-another-strong-password-2026!",
                 "password2": "STATUS-another-strong-password-2026!",
             },
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "уже зарегистрирован")
+        self.assertContains(response, "имя уже используется")
         self.assertEqual(get_user_model().objects.count(), 1)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
@@ -523,7 +719,22 @@ class CustomerAccountTests(TestCase):
 
         login_page = self.client.get(reverse("login"))
         self.assertEqual(login_page.status_code, 200)
-        self.assertContains(login_page, "Номер телефона")
+        self.assertContains(login_page, "Введите имя")
+        self.assertNotContains(login_page, "+996700123456")
+        self.assertNotContains(
+            login_page,
+            "Введите номер в международном формате",
+        )
+
+        invalid_login = self.client.post(
+            reverse("login"),
+            {"username": "неверное-имя", "password": "неверный-пароль"},
+        )
+        self.assertEqual(invalid_login.status_code, 200)
+        self.assertNotContains(
+            invalid_login,
+            "Введите номер в международном формате",
+        )
 
         response = self.client.post(
             reverse("login"),
@@ -625,13 +836,12 @@ class OrderFlowTests(TestCase):
         self.assertIn(reverse("login"), response.url)
         self.assertEqual(Order.objects.count(), 0)
 
-    def test_logged_in_customer_order_is_saved_and_stock_is_decreased(self):
+    def test_logged_in_customer_can_order_without_phone_or_delivery_address(self):
         self.client.force_login(self.user)
 
         response = self.client.post(
             reverse("create_order"),
             data=json.dumps({
-                "address": "Бишкек, пр. Чуй, 322",
                 "items": [{"id": self.product.pk, "quantity": 2}],
             }),
             content_type="application/json",
@@ -640,9 +850,9 @@ class OrderFlowTests(TestCase):
         self.assertEqual(response.status_code, 201)
         order = Order.objects.get()
         self.assertEqual(order.customer_name, "Айжан Тестова")
-        self.assertEqual(order.customer_phone, "+996700123456")
+        self.assertEqual(order.customer_phone, "")
         self.assertEqual(order.total_price, 10000)
-        self.assertEqual(order.delivery_address, "Бишкек, пр. Чуй, 322")
+        self.assertEqual(order.delivery_address, "")
         self.assertEqual(OrderItem.objects.get().sizes, "M × 2")
         self.size.refresh_from_db()
         self.assertEqual(self.size.quantity, 1)
@@ -755,7 +965,20 @@ class AdminProfileTests(TestCase):
         self.assertContains(response, "/my_master/auth/user/")
         self.assertContains(response, "/my_master/PRILOJENIA1/product/add/")
         self.assertContains(response, "/my_master/PRILOJENIA1/product/")
+        self.assertContains(response, "/my_master/PRILOJENIA1/featuredlook/")
+        self.assertContains(response, "/my_master/PRILOJENIA1/featuredlook/add/")
         self.assertContains(response, "/my_master/PRILOJENIA1/order/")
+
+    def test_admin_can_open_capsule_add_form_from_admin(self):
+        response = self.client.get(reverse("admin:PRILOJENIA1_featuredlook_add"))
+
+        self.assertEqual(response.status_code, 200)
+        for field in ("title", "image", "products", "is_active"):
+            self.assertContains(response, f'name="{field}"')
+        self.assertContains(response, "Описание, цвет, материал")
+        self.assertContains(response, "Добавить товар")
+        self.assertContains(response, reverse("admin:PRILOJENIA1_product_add"))
+        self.assertContains(response, reverse("admin:PRILOJENIA1_product_changelist"))
 
     def test_admin_can_review_saved_orders(self):
         user = get_user_model().objects.create_user(
@@ -1221,8 +1444,8 @@ class StoreStockTests(TestCase):
         payload_orders = response.json()["orders"]
         self.assertEqual(len(payload_orders), 2)
         self.assertEqual(payload_orders[0]["customer_name"], "Тест")
-        self.assertEqual(payload_orders[0]["customer_phone"], "+996700000001")
-        self.assertEqual(payload_orders[0]["delivery_address"], "г. Бишкек, ул. Киевская, 168")
+        self.assertNotIn("customer_phone", payload_orders[0])
+        self.assertNotIn("delivery_address", payload_orders[0])
         self.assertEqual(
             payload_orders[0]["items"],
             [{

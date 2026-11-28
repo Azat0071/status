@@ -15,11 +15,14 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 
 from .models import (
     CustomerProfile,
+    FeaturedLook,
     Order,
     OrderItem,
     Product,
@@ -32,6 +35,50 @@ from .models import (
 )
 
 LOW_STOCK_LIMIT = 3
+
+
+@admin.register(FeaturedLook)
+class FeaturedLookAdmin(ModelAdmin):
+    list_display = ("title", "is_active", "products_count")
+    list_editable = ("is_active",)
+    search_fields = ("title", "products__name")
+    filter_horizontal = ("products",)
+    fieldsets = (
+        ("Капсула / коллекция", {
+            "fields": (
+                "title",
+                "image",
+                "products",
+                "product_management_links",
+                "is_active",
+            ),
+        }),
+    )
+
+    readonly_fields = ("product_management_links",)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "products":
+            kwargs["help_text"] = (
+                "Выберите товары, которые входят в капсулу. Описание, цвет, "
+                "материал и размеры настраиваются в карточке каждого товара."
+            )
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+    @admin.display(description="Управление товарами")
+    def product_management_links(self, obj=None):
+        return format_html(
+            '<a href="{}">Добавить товар</a> · '
+            '<a href="{}">Открыть список товаров</a>. '
+            "У товара описание и цвет находятся в основной информации, "
+            "размеры и остатки — в таблице ниже.",
+            reverse("admin:PRILOJENIA1_product_add"),
+            reverse("admin:PRILOJENIA1_product_changelist"),
+        )
+
+    @admin.display(description="Товаров в комплекте")
+    def products_count(self, obj):
+        return obj.products.count()
 
 
 @admin.register(SiteContactSettings)
@@ -128,7 +175,7 @@ class ProductAdmin(ModelAdmin):
     )
     list_display_links = ("image_preview", "name")
     list_filter = ("category", "is_available")
-    search_fields = ("name", "sku", "description", "material", "color")
+    search_fields = ("name", "sku", "description", "brand", "material", "color")
     list_editable = ("is_available",)
     list_per_page = 25
     inlines = (ProductSizeInline, ProductImageInline)
@@ -141,7 +188,7 @@ class ProductAdmin(ModelAdmin):
             "fields": ("price", "image"),
         }),
         ("Характеристики (необязательно)", {
-            "fields": ("color", "material", "search_keywords"),
+            "fields": ("brand", "color", "material", "search_keywords"),
         }),
         ("Публикация", {
             "fields": ("is_available", "created_at"),
@@ -477,6 +524,11 @@ class StatusUserAdmin(UserAdmin):
     def phone_number(self, user):
         profile = getattr(user, "customer_profile", None)
         return profile.phone if profile else "—"
+
+    def delete_queryset(self, request, queryset):
+        user_ids = list(queryset.values_list("pk", flat=True))
+        _invalidate_user_sessions(user_ids)
+        super().delete_queryset(request, queryset)
 
     @admin.action(description="Заблокировать выбранных пользователей")
     def block_users(self, request, queryset):

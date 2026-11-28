@@ -68,8 +68,7 @@
                             </li>
                         {% endfor %}
                     </ul>
-                    <div class="mt-4 flex justify-between gap-3 border-t border-surfaceBorder pt-3 text-xs">
-                        <span class="text-steelGray">{{ order.delivery_address }}</span>
+                    <div class="mt-4 flex justify-end gap-3 border-t border-surfaceBorder pt-3 text-xs">
                         <span class="shrink-0 font-bold text-white">{{ order.total_price }} сом</span>
                     </div>
                 </article>
@@ -115,11 +114,6 @@
             <p class="mt-2 text-[10px] uppercase tracking-[0.16em] text-steelGray">Каждая точка собирает свой заказ</p>
         </div>
         <div id="checkout-summary" class="space-y-3 max-h-56 overflow-y-auto"></div>
-        <div>
-            <label class="block text-[9px] uppercase tracking-widest text-steelGray font-semibold mb-2" for="checkout-address">Адрес доставки</label>
-            <input id="checkout-address" type="text" maxlength="250" value="г. Бишкек"
-                   class="w-full bg-surface border border-surfaceBorder p-3 text-white focus:outline-none focus:border-accent">
-        </div>
         <p id="checkout-error" role="alert" class="hidden text-xs text-red-400"></p>
         <button type="button" id="checkout-submit"
                 class="w-full py-4 bg-accent text-white text-xs font-bold uppercase tracking-[0.25em] hover:bg-deepBurgundy-hover transition-colors disabled:opacity-50">

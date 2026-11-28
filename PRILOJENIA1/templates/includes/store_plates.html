@@ -10,7 +10,7 @@ compact=True — только названия, без адресов (для п
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         {% for point in stores %}
             {% if point.pk == current_store.pk %}
-                <span aria-current="true" class="flex items-center gap-2 h-10 px-3 rounded-full bg-deepBurgundy shadow-sm shadow-deepBurgundy/20">
+                <span aria-current="true" class="store-plate-selected flex items-center gap-2 h-10 px-3 rounded-full bg-deepBurgundy shadow-sm shadow-deepBurgundy/20">
                     <i class="fa-solid fa-map-marker-alt text-[11px] text-white" aria-hidden="true"></i>
                     <span class="flex flex-col items-start leading-none">
                         <span class="font-header text-[9px] font-bold uppercase tracking-[0.12em] text-white">{{ point.name }}</span>
@@ -21,7 +21,7 @@ compact=True — только названия, без адресов (для п
                 </span>
             {% else %}
                 <button type="submit" name="store" value="{{ point.id }}"
-                        class="flex items-center gap-2 h-10 px-3 rounded-full hover:bg-obsidian transition-colors border border-transparent hover:border-surfaceBorder">
+                        class="store-plate-option flex items-center gap-2 h-10 px-3 rounded-full transition-colors border border-transparent">
                     <i class="fa-solid fa-map-marker-alt text-[11px] text-steelGray" aria-hidden="true"></i>
                     <span class="flex flex-col items-start leading-none">
                         <span class="font-header text-[9px] font-bold uppercase tracking-[0.12em] text-steelGray">{{ point.name }}</span>

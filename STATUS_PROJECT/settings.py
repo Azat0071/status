@@ -278,6 +278,16 @@ UNFOLD = {
                         "active": _product_add_is_active,
                     },
                     {
+                        "title": "Капсула / коллекция",
+                        "icon": "checkroom",
+                        "link": "/my_master/PRILOJENIA1/featuredlook/",
+                    },
+                    {
+                        "title": "Добавить капсулу",
+                        "icon": "add_box",
+                        "link": "/my_master/PRILOJENIA1/featuredlook/add/",
+                    },
+                    {
                         "title": "Пользователи",
                         "icon": "group",
                         "link": "/my_master/auth/user/",
@@ -332,4 +342,3 @@ MAILERS = {
 }
 
 ALLOWED_HOSTS = ['*']
-

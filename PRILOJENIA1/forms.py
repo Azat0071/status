@@ -23,13 +23,6 @@ class AdminProfileForm(forms.ModelForm):
 
 
 class CustomerRegistrationForm(forms.Form):
-    phone = forms.CharField(
-        label="Номер телефона",
-        max_length=30,
-        widget=forms.TextInput(
-            attrs={"autocomplete": "tel", "placeholder": "+996700123456"}
-        ),
-    )
     first_name = forms.CharField(label="Имя и фамилия", max_length=150)
     password1 = forms.CharField(
         label="Пароль",
@@ -40,16 +33,15 @@ class CustomerRegistrationForm(forms.Form):
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
 
-    def clean_phone(self):
-        phone = normalize_phone(self.cleaned_data["phone"])
-        existing_profile = CustomerProfile.objects.select_related("user").filter(
-            phone=phone
-        ).first()
-        if existing_profile:
-            raise ValidationError("Этот номер уже зарегистрирован.")
-        if User.objects.filter(username=phone).exists():
-            raise ValidationError("Этот номер уже используется.")
-        return phone
+    def clean_first_name(self):
+        first_name = self.cleaned_data["first_name"].strip()
+        if CustomerProfile.objects.filter(
+            user__first_name__iexact=first_name
+        ).exists():
+            raise ValidationError(
+                "Это имя уже используется. Для входа имя должно быть уникальным."
+            )
+        return first_name
 
     def clean(self):
         cleaned_data = super().clean()
@@ -69,12 +61,12 @@ class CustomerRegistrationForm(forms.Form):
 
 class CustomerLoginForm(AuthenticationForm):
     username = forms.CharField(
-        label="Номер телефона",
+        label="Имя",
         widget=forms.TextInput(
             attrs={
                 "autofocus": True,
-                "autocomplete": "tel",
-                "placeholder": "+996700123456",
+                "autocomplete": "username",
+                "placeholder": "Введите имя",
             }
         ),
     )
@@ -83,11 +75,29 @@ class CustomerLoginForm(AuthenticationForm):
         raw_phone = self.cleaned_data.get("username")
         password = self.cleaned_data.get("password")
         if raw_phone and password:
+            matching_users = list(
+                User.objects.filter(
+                    customer_profile__isnull=False,
+                    first_name__iexact=raw_phone.strip(),
+                )
+                .order_by("pk")[:2]
+            )
+            if len(matching_users) == 1:
+                self.user_cache = authenticate(
+                    self.request,
+                    username=matching_users[0].get_username(),
+                    password=password,
+                )
+                if self.user_cache is None:
+                    raise self.get_invalid_login_error()
+                self.confirm_login_allowed(self.user_cache)
+                return self.cleaned_data
+            if len(matching_users) > 1:
+                raise self.get_invalid_login_error()
             try:
                 phone = normalize_phone(raw_phone)
-            except ValidationError as error:
-                self.add_error("username", error)
-                return self.cleaned_data
+            except ValidationError:
+                raise self.get_invalid_login_error()
             profile = CustomerProfile.objects.select_related("user").filter(
                 phone=phone
             ).first()

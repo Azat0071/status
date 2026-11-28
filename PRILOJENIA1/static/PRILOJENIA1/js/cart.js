@@ -555,8 +555,6 @@
         const message = [
             'Здравствуйте! Хочу оформить заказ.',
             `Имя: ${firstOrder.customer_name}`,
-            `Телефон: ${firstOrder.customer_phone}`,
-            `Адрес доставки: ${firstOrder.delivery_address}`,
             '',
         ];
         let total = 0;
@@ -578,21 +576,12 @@
     }
 
     function submitCheckout(confirmPartial) {
-        const addressInput = el('checkout-address');
         const error = el('checkout-error');
         const submit = el('checkout-submit');
-        const address = addressInput ? addressInput.value.trim() : '';
         const selected = selectedLines();
 
         if (!selected.length) return;
 
-        if (!address) {
-            if (error) {
-                error.textContent = 'Укажите адрес доставки.';
-                error.classList.remove('hidden');
-            }
-            return;
-        }
         if (!state.checkoutId) {
             state.checkoutId = createCheckoutId();
         }
@@ -606,7 +595,6 @@
                 'X-CSRFToken': csrfToken,
             },
             body: JSON.stringify({
-                address,
                 checkout_id: state.checkoutId,
                 confirm_partial: Boolean(confirmPartial),
                 items: selected.map((line) => ({

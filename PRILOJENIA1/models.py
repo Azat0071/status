@@ -83,6 +83,7 @@ class Product(models.Model):
     price = models.PositiveIntegerField("Цена, сом")
     description = models.TextField("Описание")
     image = models.ImageField("Фотография", upload_to="products/")
+    brand = models.CharField("Бренд", max_length=120, blank=True)
     color = models.CharField("Цвет", max_length=80, blank=True)
     material = models.CharField("Материал", max_length=120, blank=True)
     search_keywords = models.TextField(
@@ -105,6 +106,26 @@ class Product(models.Model):
     def price_label(self):
         """Цена с разделителем разрядов: 21 800."""
         return f"{self.price:,}".replace(",", " ")
+
+
+class FeaturedLook(models.Model):
+    title = models.CharField("Название образа", max_length=160, default="Новая капсула")
+    image = models.ImageField("Фотография комплекта", upload_to="featured-looks/")
+    products = models.ManyToManyField(
+        Product,
+        related_name="featured_looks",
+        verbose_name="Товары в комплекте",
+        blank=True,
+    )
+    is_active = models.BooleanField("Показывать на главной", default=True)
+
+    class Meta:
+        ordering = ("pk",)
+        verbose_name = "капсула / коллекция"
+        verbose_name_plural = "капсулы / коллекции"
+
+    def __str__(self):
+        return self.title
 
 
 class ProductImage(models.Model):
@@ -164,14 +185,15 @@ class CustomerProfile(models.Model):
         related_name="customer_profile",
         verbose_name="Пользователь",
     )
-    phone = models.CharField("Телефон", max_length=30)
+    phone = models.CharField("Телефон", max_length=30, blank=True)
 
     class Meta:
         verbose_name = "профиль покупателя"
         verbose_name_plural = "профили покупателей"
 
     def __str__(self):
-        return f"{self.user.get_full_name() or self.user.username} — {self.phone}"
+        name = self.user.get_full_name() or self.user.username
+        return f"{name} — {self.phone}" if self.phone else name
 
 
 class Order(models.Model):
@@ -183,7 +205,7 @@ class Order(models.Model):
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         related_name="orders",
         verbose_name="Покупатель",
     )

@@ -20,12 +20,15 @@ from django.conf.urls.static import static
 from django.urls import path
 from PRILOJENIA1 import views
 
+admin.site.final_catch_all_view = False
+
 urlpatterns = [
     path('accounts/login/', views.CustomerLoginView.as_view(), name='login'),
     path('accounts/register/', views.customer_register, name='register'),
     path('mee/', views.mee, name='mee'),
     path('accounts/logout/', views.customer_logout, name='logout'),
     path('accounts/profile/', views.customer_profile, name='customer_profile'),
+    path('capsule/<int:pk>/', views.featured_look_detail, name='featured_look_detail'),
     path('orders/create/', views.create_order, name='create_order'),
     path('store/select/', views.select_store, name='select_store'),
     path('stock/', views.out_of_stock, name='out_of_stock'),
@@ -40,6 +43,16 @@ urlpatterns = [
     path('collection/', views.collection, name='collection'),
     path('', views.glavnaia_stranisa, name='home'),
 ]
+handler404 = 'PRILOJENIA1.views.custom_page_not_found'
+
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+urlpatterns += [
+    path(
+        '<path:unmatched_path>',
+        views.custom_page_not_found_route,
+        name='not_found',
+    ),
+]

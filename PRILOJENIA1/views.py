@@ -31,6 +31,7 @@ from .checkout import attach_checkout_groups
 from .middleware import select_store as remember_store
 from .models import (
     CustomerProfile,
+    FeaturedLook,
     Order,
     OrderItem,
     Product,
@@ -110,6 +111,10 @@ def _catalog_payload(store):
 
 def glavnaia_stranisa(request):
     product_data = _catalog_payload(request.store)
+    featured_look = (
+        FeaturedLook.objects.filter(is_active=True)
+        .first()
+    )
     customer_profile = (
         CustomerProfile.objects.filter(user=request.user).first()
         if request.user.is_authenticated
@@ -128,6 +133,7 @@ def glavnaia_stranisa(request):
         {
             "products": product_data,
             "featured_products": product_data[:4],
+            "featured_look": featured_look,
             "customer_profile": customer_profile,
             "customer_orders": customer_orders,
             "customer_name": (
@@ -135,6 +141,47 @@ def glavnaia_stranisa(request):
                 if request.user.is_authenticated
                 else "Войдите, чтобы оформить заказ"
             ),
+        },
+    )
+
+
+def featured_look_detail(request, pk):
+    featured_look = get_object_or_404(
+        FeaturedLook.objects.filter(is_active=True)
+        .prefetch_related("products__sizes__store"),
+        pk=pk,
+    )
+    products = []
+    for product in featured_look.products.filter(is_available=True):
+        sizes_by_name = {}
+        stock_by_store = {}
+        for stock in product.sizes.all():
+            if stock.quantity <= 0:
+                continue
+            sizes_by_name[stock.size] = sizes_by_name.get(stock.size, 0) + stock.quantity
+            if stock.store.is_active:
+                stock_by_store[stock.store_id] = (
+                    stock_by_store.get(stock.store_id, 0) + stock.quantity
+                )
+        current_store_id = getattr(request, "store", None)
+        current_store_id = current_store_id.pk if current_store_id else None
+        cart_store_id = (
+            current_store_id
+            if stock_by_store.get(current_store_id, 0) > 0
+            else next(iter(stock_by_store), None)
+        )
+        products.append({
+            "product": product,
+            "sizes": sorted(sizes_by_name.items()),
+            "cart_store_id": cart_store_id,
+            "cart_stock": stock_by_store.get(cart_store_id, 0),
+        })
+    return render(
+        request,
+        "featured_look_detail.html",
+        {
+            "featured_look": featured_look,
+            "featured_products": products,
         },
     )
 
@@ -380,18 +427,18 @@ def customer_register(request):
             require_https=request.is_secure(),
         ):
             safe_next = ""
-        phone = form.cleaned_data["phone"]
         try:
             with transaction.atomic():
+                username = f"customer-{uuid.uuid4().hex}"
                 user = get_user_model().objects.create_user(
-                    username=phone,
+                    username=username,
                     first_name=form.cleaned_data["first_name"].strip(),
                     email="",
                     password=form.cleaned_data["password1"],
                 )
-                CustomerProfile.objects.create(user=user, phone=phone)
+                CustomerProfile.objects.create(user=user, phone="")
         except IntegrityError:
-            form.add_error("phone", "Этот номер уже зарегистрирован. Войдите в аккаунт.")
+            form.add_error(None, "Не удалось создать аккаунт. Попробуйте ещё раз.")
         else:
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
             return redirect(safe_next or reverse("customer_profile"))
@@ -450,8 +497,6 @@ def _orders_payload(orders):
             "store_id": order.store_id,
             "total": order.total_price,
             "customer_name": order.customer_name,
-            "customer_phone": order.customer_phone,
-            "delivery_address": order.delivery_address,
             "items": [
                 {
                     "product_id": item.product_id,
@@ -478,10 +523,6 @@ def create_order(request):
         return JsonResponse({"error": "Не удалось прочитать данные заказа."}, status=400)
     if not isinstance(payload, dict):
         return JsonResponse({"error": "Некорректные данные заказа."}, status=400)
-
-    address = payload.get("address")
-    if not isinstance(address, str) or not address.strip() or len(address.strip()) > 250:
-        return JsonResponse({"error": "Укажите адрес доставки."}, status=400)
 
     default_store = request.store or Store.default()
     lines, error = _cart_lines(payload, default_store)
@@ -511,14 +552,9 @@ def create_order(request):
                 }
             )
 
-    profile = CustomerProfile.objects.filter(user=request.user).first()
-    if (
-        profile is None
-        or not request.user.first_name.strip()
-        or not profile.phone.strip()
-    ):
+    if not request.user.first_name.strip():
         return JsonResponse(
-            {"error": "Заполните имя и телефон в профиле перед заказом."},
+            {"error": "Заполните имя в профиле перед заказом."},
             status=400,
         )
 
@@ -565,8 +601,8 @@ def create_order(request):
             order = Order.objects.create(
                 user=request.user,
                 customer_name=full_name,
-                customer_phone=profile.phone,
-                delivery_address=address.strip(),
+                customer_phone="",
+                delivery_address="",
                 total_price=total_price,
                 store=store,
                 checkout_id=batch_id,
@@ -644,3 +680,10 @@ def admin_profile(request):
 
 def mee(request):
     return render(request, "mee.html")
+
+def custom_page_not_found(request, exception=None):
+    return render(request, '404.html', status=404)
+
+
+def custom_page_not_found_route(request, unmatched_path):
+    return custom_page_not_found(request)
