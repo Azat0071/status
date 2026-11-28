@@ -137,6 +137,14 @@ class HomePageTests(TestCase):
         self.assertContains(response, "Добро пожаловать в STATUS!")
         self.assertContains(
             response,
+            'href="/" class="flex flex-col items-center justify-center gap-1 text-accent transition-colors" aria-current="page"',
+        )
+        self.assertContains(
+            response,
+            'href="/collection/" class="flex flex-col items-center justify-center gap-1 hover:text-white transition-colors"',
+        )
+        self.assertContains(
+            response,
             'href="#home" aria-current="page" class="text-[#b83b4b] hover:text-white',
         )
         self.assertContains(response, "Мой профиль")

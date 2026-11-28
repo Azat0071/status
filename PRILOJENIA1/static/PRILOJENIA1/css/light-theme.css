@@ -155,6 +155,40 @@ body .bottom-nav-item:focus-visible {
     outline-offset: -3px;
 }
 
+.mobile-bottom-nav-items > :is(a, button) {
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    height: 56px;
+    padding: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font: inherit;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.mobile-bottom-nav-items > :is(a, button) > span:last-child {
+    display: block;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.mobile-bottom-nav-items > :is(a, button) > i,
+.mobile-bottom-nav-items > :is(a, button) > span:first-child > i {
+    width: 20px;
+    height: 20px;
+    font-size: 16px;
+    line-height: 20px;
+    text-align: center;
+}
+
 body [class*="hover:border-white"],
 body [class*="hover:text-white"] {
     transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
