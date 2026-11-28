@@ -935,10 +935,16 @@ class AdminRouteAccessTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith(reverse("admin:login")))
 
-    def test_default_admin_path_is_disabled(self):
-        response = self.client.get("/admin/")
+    def test_default_admin_paths_redirect_to_custom_admin(self):
+        for path in ("/admin", "/admin/"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
 
-        self.assertEqual(response.status_code, 404)
+                self.assertRedirects(
+                    response,
+                    "/my_master/",
+                    fetch_redirect_response=False,
+                )
 
 
 class AdminProfileTests(TestCase):

@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
+from django.views.generic.base import RedirectView
 from PRILOJENIA1 import views
 
 admin.site.final_catch_all_view = False
@@ -39,6 +40,8 @@ urlpatterns = [
         admin.site.admin_view(views.admin_profile),
         name='admin_profile',
     ),
+    path('admin', RedirectView.as_view(url='/my_master/', permanent=False)),
+    path('admin/', RedirectView.as_view(url='/my_master/', permanent=False)),
     path('my_master/', admin.site.urls),
     path('collection/', views.collection, name='collection'),
     path('', views.glavnaia_stranisa, name='home'),
