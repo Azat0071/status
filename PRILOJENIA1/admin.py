@@ -185,10 +185,10 @@ class ProductAdmin(ModelAdmin):
             "fields": ("name", "category", "description"),
         }),
         ("Цена и фотографии", {
-            "fields": ("price", "image"),
+            "fields": ("price", "cost_price", "discount_percent", "image"),
         }),
         ("Характеристики (необязательно)", {
-            "fields": ("brand", "color", "material", "search_keywords"),
+            "fields": ("brand", "color", "available_colors", "material", "search_keywords"),
         }),
         ("Публикация", {
             "fields": ("is_available", "created_at"),
@@ -318,7 +318,6 @@ class ProductSizeAdmin(ModelAdmin):
     def product_link(self, obj):
         from django.urls import reverse
         from django.utils.html import format_html
-
         return format_html(
             '<a href="{}">{}</a>',
             reverse("admin:PRILOJENIA1_product_change", args=[obj.product_id]),

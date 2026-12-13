@@ -76,6 +76,8 @@
             price: Number(line.price) || 0,
             image: line.image || '',
             sku: line.sku || '',
+            size: String(line.size || ''),
+            color: String(line.color || ''),
             selected: line.selected !== false,
         };
     }
@@ -118,12 +120,12 @@
         }
     }
 
-    function lineKey(productId, storeId) {
-        return `${productId}:${storeId}`;
+    function lineKey(productId, storeId, size = '', color = '') {
+        return `${productId}:${storeId}:${size}:${color}`;
     }
 
     function reportKey(line) {
-        return lineKey(line.productId, line.storeId);
+        return lineKey(line.productId, line.storeId, line.size, line.color);
     }
 
     function storeName(storeId) {
@@ -177,7 +179,8 @@
         if (!line) return;
 
         const existing = state.lines.find(
-            (item) => item.productId === line.productId && item.storeId === line.storeId
+            (item) => lineKey(item.productId, item.storeId, item.size, item.color)
+                === lineKey(line.productId, line.storeId, line.size, line.color)
         );
         const limit = Number(payload.limit) > 0 ? Number(payload.limit) : null;
 
@@ -200,14 +203,15 @@
         validate();
     }
 
-    function setQuantity(productId, storeId, quantity) {
+    function setQuantity(productId, storeId, quantity, size = '', color = '') {
         const line = state.lines.find(
-            (item) => item.productId === productId && item.storeId === storeId
+            (item) => lineKey(item.productId, item.storeId, item.size, item.color)
+                === lineKey(productId, storeId, size, color)
         );
         if (!line) return;
         const next = Math.floor(quantity);
         if (next < 1) {
-            remove(productId, storeId);
+            remove(productId, storeId, size, color);
             return;
         }
         line.quantity = next;
@@ -215,23 +219,26 @@
         render();
     }
 
-    function remove(productId, storeId) {
+    function remove(productId, storeId, size = '', color = '') {
         state.lines = state.lines.filter(
-            (item) => !(item.productId === productId && item.storeId === storeId)
+            (item) => lineKey(item.productId, item.storeId, item.size, item.color)
+                !== lineKey(productId, storeId, size, color)
         );
-        state.report.delete(lineKey(productId, storeId));
+        state.report.delete(lineKey(productId, storeId, size, color));
         save();
         render();
         validate();
     }
 
-    function moveToStore(productId, fromStoreId, toStoreId) {
+    function moveToStore(productId, fromStoreId, toStoreId, size = '', color = '') {
         const line = state.lines.find(
-            (item) => item.productId === productId && item.storeId === fromStoreId
+            (item) => lineKey(item.productId, item.storeId, item.size, item.color)
+                === lineKey(productId, fromStoreId, size, color)
         );
         if (!line) return;
         const target = state.lines.find(
-            (item) => item.productId === productId && item.storeId === toStoreId
+            (item) => lineKey(item.productId, item.storeId, item.size, item.color)
+                === lineKey(productId, toStoreId, size, color)
         );
         if (target) {
             target.quantity += line.quantity;
@@ -272,6 +279,8 @@
                     id: line.productId,
                     store: line.storeId,
                     quantity: line.quantity,
+                    size: line.size,
+                    color: line.color,
                 })),
             }),
         })
@@ -279,7 +288,7 @@
             .then((data) => {
                 if (!data || !Array.isArray(data.lines)) return;
                 state.report = new Map(
-                    data.lines.map((line) => [lineKey(line.product_id, line.store_id), line])
+                    data.lines.map((line) => [lineKey(line.product_id, line.store_id, line.size, line.color), line])
                 );
                 render();
             })
@@ -307,7 +316,7 @@
                 : '';
 
         const moveButton = others.length
-            ? `<button type="button" data-cart-move="${line.productId}" data-from="${line.storeId}" data-to="${others[0].store_id}"
+            ? `<button type="button" data-cart-move="${line.productId}" data-from="${line.storeId}" data-to="${others[0].store_id}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}"
                        class="mt-1 text-[9px] uppercase tracking-[0.14em] text-steelGray hover:text-white transition-colors">
                    есть в ${escapeHtml(others[0].store_name)}: ${others[0].total} шт. — переложить
                </button>`
@@ -315,7 +324,7 @@
 
         return `
             <div class="flex items-start gap-3">
-                <input type="checkbox" data-cart-select="${line.productId}" data-store="${line.storeId}"
+                <input type="checkbox" data-cart-select="${line.productId}" data-store="${line.storeId}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}"
                        aria-label="Выбрать ${escapeHtml(line.name || 'товар')} для оформления"
                        ${line.selected ? 'checked' : ''}
                        class="mt-1 h-4 w-4 shrink-0 accent-accent">
@@ -326,6 +335,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="font-header text-[11px] font-bold uppercase tracking-[0.06em] truncate">${escapeHtml(line.name || 'Товар')}</p>
+                            ${line.size || line.color ? `<p class="mt-1 text-[9px] uppercase tracking-[0.12em] text-white">${line.color ? escapeHtml(line.color) : ''}${line.color && line.size ? ' · ' : ''}${line.size ? `размер ${escapeHtml(line.size)}` : ''}</p>` : ''}
                             <p class="mt-1 text-[9px] uppercase tracking-[0.14em] text-steelGray">${escapeHtml(storeName(line.storeId))}</p>
                             ${warning}
                             ${moveButton}
@@ -334,13 +344,13 @@
                     </div>
                     <div class="mt-2 flex items-center gap-2">
                         <div class="flex items-center gap-1">
-                            <button type="button" data-cart-dec="${line.productId}" data-store="${line.storeId}" aria-label="Убрать одну единицу"
+                            <button type="button" data-cart-dec="${line.productId}" data-store="${line.storeId}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}" aria-label="Убрать одну единицу"
                                     class="w-6 h-6 bg-obsidian border border-surfaceBorder text-steelGray hover:text-white flex items-center justify-center">−</button>
                             <span class="w-6 text-center text-[11px] font-bold">${line.quantity}</span>
-                            <button type="button" data-cart-inc="${line.productId}" data-store="${line.storeId}" aria-label="Добавить единицу"
+                            <button type="button" data-cart-inc="${line.productId}" data-store="${line.storeId}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}" aria-label="Добавить единицу"
                                     class="w-6 h-6 bg-obsidian border border-surfaceBorder text-steelGray hover:text-white flex items-center justify-center">+</button>
                         </div>
-                        <button type="button" data-cart-remove="${line.productId}" data-store="${line.storeId}"
+                        <button type="button" data-cart-remove="${line.productId}" data-store="${line.storeId}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}"
                                 class="ml-auto text-[9px] uppercase tracking-[0.14em] text-steelGray hover:text-white transition-colors">убрать</button>
                     </div>
                 </div>
@@ -496,7 +506,7 @@
         list.innerHTML = conflicts
             .map((line) => {
                 const move = Array.isArray(line.others) && line.others.length
-                    ? `<button type="button" data-conflict-move="${line.product_id}" data-from="${line.store_id}" data-to="${line.others[0].store_id}"
+                    ? `<button type="button" data-conflict-move="${line.product_id}" data-from="${line.store_id}" data-to="${line.others[0].store_id}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}"
                                class="h-7 px-2 border border-surfaceBorder text-[9px] uppercase tracking-[0.12em] text-white hover:border-accent transition-colors">
                            в ${escapeHtml(line.others[0].store_name)}
                        </button>`
@@ -509,7 +519,7 @@
                     </p>
                     <div class="mt-2 flex items-center gap-2">
                         ${move}
-                        <button type="button" data-conflict-drop="${line.product_id}" data-store="${line.store_id}"
+                        <button type="button" data-conflict-drop="${line.product_id}" data-store="${line.store_id}" data-size="${escapeHtml(line.size)}" data-color="${escapeHtml(line.color)}"
                                 class="h-7 px-2 border border-surfaceBorder text-[9px] uppercase tracking-[0.12em] text-steelGray hover:text-white transition-colors">
                             убрать
                         </button>
@@ -564,8 +574,12 @@
             order.items.forEach((item) => {
                 const itemTotal = Number(item.unit_price) * Number(item.quantity);
                 total += itemTotal;
-                const sizes = item.sizes ? `, размеры: ${item.sizes}` : '';
-                message.push(`• ${item.name} × ${item.quantity}${sizes} — ${itemTotal.toLocaleString('ru-RU')} сом`);
+                const variant = [item.selected_color, item.selected_size ? `размер ${item.selected_size}` : '']
+                    .filter(Boolean)
+                    .join(', ');
+                const selectedVariant = variant ? `, ${variant}` : '';
+                const sizes = item.sizes ? `, остатки: ${item.sizes}` : '';
+                message.push(`• ${item.name} × ${item.quantity}${selectedVariant}${sizes} — ${itemTotal.toLocaleString('ru-RU')} сом`);
             });
             message.push(`Сумма по точке: ${Number(order.total).toLocaleString('ru-RU')} сом`, '');
         });
@@ -601,6 +615,8 @@
                     id: line.productId,
                     store: line.storeId,
                     quantity: line.quantity,
+                    size: line.size,
+                    color: line.color,
                 })),
             }),
         })
@@ -629,11 +645,11 @@
                 const orders = Array.isArray(data.orders) ? data.orders : [];
                 closeCheckout();
                 const orderedKeys = new Set(
-                    orders.flatMap((order) => order.items.map((item) => lineKey(item.product_id, order.store_id)))
+                    orders.flatMap((order) => order.items.map((item) => lineKey(item.product_id, order.store_id, item.selected_size, item.selected_color)))
                 );
-                const submittedKeys = new Set(selected.map((line) => lineKey(line.productId, line.storeId)));
+                const submittedKeys = new Set(selected.map((line) => lineKey(line.productId, line.storeId, line.size, line.color)));
                 state.lines = state.lines.filter((line) => {
-                    const key = lineKey(line.productId, line.storeId);
+                    const key = lineKey(line.productId, line.storeId, line.size, line.color);
                     if (orderedKeys.has(key)) return false;
                     if (submittedKeys.has(key)) line.selected = false;
                     return true;
@@ -675,6 +691,12 @@
 
         document.querySelectorAll('[data-cart-add]').forEach((button) => {
             button.addEventListener('click', () => {
+                const sizeControl = document.querySelector('[name="product-size"]');
+                if (sizeControl && !sizeControl.value) {
+                    sizeControl.focus();
+                    return;
+                }
+                const colorControl = document.querySelector('[name="product-color"]:checked');
                 add({
                     id: Number(button.dataset.cartAdd),
                     storeId: Number(button.dataset.cartStore),
@@ -684,6 +706,8 @@
                     image: button.dataset.cartImage || '',
                     sku: button.dataset.cartSku || '',
                     limit: Number(button.dataset.cartLimit) || 0,
+                    size: sizeControl ? sizeControl.value : '',
+                    color: colorControl ? colorControl.value : '',
                 });
                 open('cart');
             });
@@ -715,8 +739,8 @@
                 const target = event.target;
                 if (!target.matches('[data-cart-select]')) return;
                 const line = state.lines.find(
-                    (item) => item.productId === Number(target.dataset.cartSelect)
-                        && item.storeId === Number(target.dataset.store)
+                    (item) => lineKey(item.productId, item.storeId, item.size, item.color)
+                        === lineKey(Number(target.dataset.cartSelect), Number(target.dataset.store), target.dataset.size || '', target.dataset.color || '')
                 );
                 if (!line) return;
                 line.selected = target.checked;
@@ -728,18 +752,20 @@
                 if (!target) return;
                 const productId = Number(target.dataset.cartInc || target.dataset.cartDec || target.dataset.cartRemove || target.dataset.cartMove);
                 const storeId = Number(target.dataset.store || target.dataset.from);
+                const size = target.dataset.size || '';
+                const color = target.dataset.color || '';
                 if (!productId || !storeId) return;
 
                 if (target.dataset.cartInc) {
-                    const line = state.lines.find((item) => item.productId === productId && item.storeId === storeId);
-                    if (line) setQuantity(productId, storeId, line.quantity + 1);
+                    const line = state.lines.find((item) => lineKey(item.productId, item.storeId, item.size, item.color) === lineKey(productId, storeId, size, color));
+                    if (line) setQuantity(productId, storeId, line.quantity + 1, size, color);
                 } else if (target.dataset.cartDec) {
-                    const line = state.lines.find((item) => item.productId === productId && item.storeId === storeId);
-                    if (line) setQuantity(productId, storeId, line.quantity - 1);
+                    const line = state.lines.find((item) => lineKey(item.productId, item.storeId, item.size, item.color) === lineKey(productId, storeId, size, color));
+                    if (line) setQuantity(productId, storeId, line.quantity - 1, size, color);
                 } else if (target.dataset.cartRemove) {
-                    remove(productId, storeId);
+                    remove(productId, storeId, size, color);
                 } else if (target.dataset.cartMove) {
-                    moveToStore(productId, storeId, Number(target.dataset.to));
+                    moveToStore(productId, storeId, Number(target.dataset.to), size, color);
                 }
             });
         }
@@ -750,14 +776,16 @@
                 const target = event.target.closest('button');
                 if (!target) return;
                 if (target.dataset.conflictDrop) {
-                    remove(Number(target.dataset.conflictDrop), Number(target.dataset.store));
+                    remove(Number(target.dataset.conflictDrop), Number(target.dataset.store), target.dataset.size || '', target.dataset.color || '');
                     target.closest('div.border').remove();
                 }
                 if (target.dataset.conflictMove) {
                     moveToStore(
                         Number(target.dataset.conflictMove),
                         Number(target.dataset.from),
-                        Number(target.dataset.to)
+                        Number(target.dataset.to),
+                        target.dataset.size || '',
+                        target.dataset.color || ''
                     );
                     closeConflicts();
                     open('cart');

@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator
 from django.db import models
 
 
@@ -81,10 +82,22 @@ class Product(models.Model):
     sku = models.CharField("Артикул", max_length=50, blank=True, null=True, unique=True)
     category = models.CharField("Категория", max_length=20, choices=Category.choices)
     price = models.PositiveIntegerField("Цена, сом")
+    cost_price = models.PositiveIntegerField("Себестоимость, сом", default=0)
+    discount_percent = models.PositiveSmallIntegerField(
+        "Скидка, %",
+        default=0,
+        validators=[MaxValueValidator(100)],
+    )
     description = models.TextField("Описание")
     image = models.ImageField("Фотография", upload_to="products/")
     brand = models.CharField("Бренд", max_length=120, blank=True)
     color = models.CharField("Цвет", max_length=80, blank=True)
+    available_colors = models.CharField(
+        "Доступные цвета",
+        max_length=255,
+        blank=True,
+        help_text="Названия через запятую, например: красный, белый, синий.",
+    )
     material = models.CharField("Материал", max_length=120, blank=True)
     search_keywords = models.TextField(
         "Слова для поиска",
@@ -105,7 +118,16 @@ class Product(models.Model):
     @property
     def price_label(self):
         """Цена с разделителем разрядов: 21 800."""
-        return f"{self.price:,}".replace(",", " ")
+        return f"{self.current_price:,}".replace(",", " ")
+
+    @property
+    def current_price(self):
+        return self.price * (100 - min(self.discount_percent, 100)) // 100
+
+    @property
+    def color_options(self):
+        colors = [value.strip() for value in self.available_colors.split(",") if value.strip()]
+        return colors or ([self.color] if self.color else [])
 
 
 class FeaturedLook(models.Model):
@@ -262,6 +284,8 @@ class OrderItem(models.Model):
     product_name = models.CharField("Название товара", max_length=200)
     quantity = models.PositiveIntegerField("Количество")
     sizes = models.CharField("Размеры", max_length=200, blank=True)
+    selected_size = models.CharField("Выбранный размер", max_length=20, blank=True)
+    selected_color = models.CharField("Выбранный цвет", max_length=80, blank=True)
     unit_price = models.PositiveIntegerField("Цена за единицу")
 
     class Meta:

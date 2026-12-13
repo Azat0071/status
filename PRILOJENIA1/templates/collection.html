@@ -181,7 +181,7 @@
                                                 data-cart-add="{{ item.product.pk }}"
                                                 data-cart-store="{{ other.store.id }}"
                                                 data-cart-name="{{ item.product.name }}"
-                                                data-cart-price="{{ item.product.price }}"
+                                                data-cart-price="{{ item.product.current_price }}"
                                                 data-cart-image="{{ item.product.image.url }}"
                                                 data-cart-sku="{{ item.product.sku|default:'' }}"
                                                 data-cart-limit="{{ other.total }}"

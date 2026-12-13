@@ -69,10 +69,11 @@ def _product_payload(item, store=None):
         "name": product.name,
         "category": product.category,
         "categoryLabel": product.get_category_display(),
-        "priceKGS": product.price,
+        "priceKGS": product.current_price,
         "desc": product.description,
         "image": product.image.url,
         "color": product.color,
+        "colors": product.color_options,
         "material": product.material,
         "sizes": [
             {"size": stock.size, "quantity": stock.quantity}
@@ -244,16 +245,22 @@ def _cart_lines(payload, default_store):
             store_id = int(raw_store)
         except (TypeError, ValueError):
             return None, "Некорректная точка самовывоза."
-        key = (product_id, store_id)
+        size = item.get("size", "")
+        color = item.get("color", "")
+        if not isinstance(size, str) or len(size) > 20:
+            return None, "Некорректный размер товара."
+        if not isinstance(color, str) or len(color) > 80:
+            return None, "Некорректный цвет товара."
+        key = (product_id, store_id, size, color)
         if key in lines:
-            return None, "Один товар указан в заказе несколько раз."
+            return None, "Один вариант товара указан в заказе несколько раз."
         lines[key] = quantity
     return lines, None
 
 
 def _availability_report(lines, *, lock=False):
     """Сверяет корзину с остатками: что доступно, что короче, что ушло."""
-    product_ids = {product_id for product_id, _ in lines}
+    product_ids = {product_id for product_id, _, _, _ in lines}
 
     products_query = Product.objects.filter(pk__in=product_ids, is_available=True)
     stocks_query = ProductSize.objects.filter(product__in=product_ids)
@@ -273,13 +280,23 @@ def _availability_report(lines, *, lock=False):
     active_stores = {store.pk: store for store in Store.objects.filter(is_active=True)}
 
     report = []
-    for (product_id, store_id), requested in lines.items():
+    demand_by_size = defaultdict(int)
+    for (product_id, store_id, size, _), requested in lines.items():
+        demand_by_size[(product_id, store_id, size)] += requested
+
+    for (product_id, store_id, size, color), requested in lines.items():
         product = products.get(product_id)
         store = active_stores.get(store_id)
-        available = totals[product_id].get(store_id, 0) if product and store else 0
-        if product is None or store is None or available == 0:
+        stocks_for_store = by_pair.get((product_id, store_id), [])
+        matching_stocks = [
+            stock for stock in stocks_for_store if not size or stock.size == size
+        ]
+        available = sum(stock.quantity for stock in matching_stocks) if product and store else 0
+        valid_color = not color or (product is not None and color in product.color_options)
+        requested_for_size = demand_by_size[(product_id, store_id, size)]
+        if product is None or store is None or not valid_color or available == 0:
             status = "gone"
-        elif available < requested:
+        elif available < requested_for_size:
             status = "short"
         else:
             status = "ok"
@@ -288,12 +305,14 @@ def _availability_report(lines, *, lock=False):
             {
                 "product_id": product_id,
                 "product_name": product.name if product else "Товар недоступен",
-                "price": product.price if product else 0,
+                "price": product.current_price if product else 0,
                 "image": product.image.url if product else "",
                 "sku": (product.sku or "") if product else "",
                 "store_id": store_id,
                 "store_name": store.name if store else "Точка закрыта",
                 "requested": requested,
+                "size": size,
+                "color": color,
                 "available": available,
                 "status": status,
                 "others": [
@@ -504,6 +523,8 @@ def _orders_payload(orders):
                     "name": item.product_name,
                     "quantity": item.quantity,
                     "sizes": item.sizes,
+                    "selected_size": item.selected_size,
+                    "selected_color": item.selected_color,
                     "unit_price": item.unit_price,
                 }
                 for item in order.items.all()
@@ -590,12 +611,17 @@ def create_order(request):
         for line in available_lines:
             grouped[line["store_id"]].append(line)
 
+        stock_remaining = {
+            stock.pk: stock.quantity
+            for stocks in by_pair.values()
+            for stock in stocks
+        }
         orders = []
         for store_id in sorted(grouped):
             store = Store.objects.get(pk=store_id)
             group = grouped[store_id]
             total_price = sum(
-                products[line["product_id"]].price * line["requested"]
+                products[line["product_id"]].current_price * line["requested"]
                 for line in group
             )
             order = Order.objects.create(
@@ -612,7 +638,9 @@ def create_order(request):
                 remaining = line["requested"]
                 allocations = []
                 for stock in sort_sizes(by_pair[(product.pk, store_id)]):
-                    taken = min(stock.quantity, remaining)
+                    if line["size"] and stock.size != line["size"]:
+                        continue
+                    taken = min(stock_remaining[stock.pk], remaining)
                     if taken:
                         StockMovement.apply(
                             stock=stock,
@@ -623,6 +651,7 @@ def create_order(request):
                             user=request.user,
                         )
                         allocations.append(f"{stock.size} × {taken}")
+                        stock_remaining[stock.pk] -= taken
                         remaining -= taken
                     if not remaining:
                         break
@@ -632,7 +661,9 @@ def create_order(request):
                     product_name=product.name,
                     quantity=line["requested"],
                     sizes=", ".join(allocations),
-                    unit_price=product.price,
+                    selected_size=line["size"],
+                    selected_color=line["color"],
+                    unit_price=product.current_price,
                 )
             orders.append(order)
 

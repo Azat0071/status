@@ -63,7 +63,7 @@
                     <ul class="mt-4 space-y-2 border-t border-surfaceBorder pt-3 text-[11px] text-steelGray">
                         {% for item in order.items.all %}
                             <li class="flex justify-between gap-3">
-                                <span>{{ item.product_name }} × {{ item.quantity }}{% if item.sizes %} ({{ item.sizes }}){% endif %}</span>
+                                <span>{{ item.product_name }} × {{ item.quantity }}{% if item.selected_color %} · {{ item.selected_color }}{% endif %}{% if item.selected_size %} · {{ item.selected_size }}{% elif item.sizes %} ({{ item.sizes }}){% endif %}</span>
                                 <span class="shrink-0">{{ item.unit_price }} сом</span>
                             </li>
                         {% endfor %}

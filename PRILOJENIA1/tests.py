@@ -145,7 +145,7 @@ class HomePageTests(TestCase):
         )
         self.assertContains(
             response,
-            'href="#home" aria-current="page" class="text-[#b83b4b] hover:text-white',
+            'aria-label="STATUS — главная" class="status-wordmark font-blackout text-3xl uppercase leading-none text-white sm:text-4xl"',
         )
         self.assertContains(response, "Мой профиль")
         self.assertContains(response, "01 / МАТЕРИАЛЫ")
@@ -1369,6 +1369,20 @@ class StoreStockTests(TestCase):
             items[self.product.pk]["other_stores"][0]["store"], self.second
         )
 
+    def test_product_page_renders_color_size_and_sale_price(self):
+        self.product.available_colors = "Красный, белый, синий"
+        self.product.discount_percent = 20
+        self.product.save()
+
+        response = self.client.get(reverse("product_detail", args=[self.product.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="product-color"')
+        self.assertContains(response, 'value="Красный"')
+        self.assertContains(response, 'name="product-size"')
+        self.assertContains(response, 'value="M"')
+        self.assertContains(response, 'data-cart-price="14720"')
+
     def test_catalog_shows_alternative_store_when_selected_store_is_empty(self):
         fallback = Product.objects.create(
             name="Ремень «Torino»",
@@ -1494,6 +1508,8 @@ class StoreStockTests(TestCase):
                 "name": "Поло «Borgona»",
                 "quantity": 1,
                 "sizes": "M × 1",
+                "selected_size": "",
+                "selected_color": "",
                 "unit_price": 18400,
             }],
         )
@@ -1514,6 +1530,31 @@ class StoreStockTests(TestCase):
             ).quantity,
             2,
         )
+
+    def test_checkout_saves_variant_and_applies_discount_price(self):
+        self.product.available_colors = "Красный, белый, синий"
+        self.product.discount_percent = 25
+        self.product.save()
+        self._customer()
+
+        response = self._checkout(
+            [{
+                "id": self.product.pk,
+                "store": self.main.pk,
+                "quantity": 1,
+                "size": "M",
+                "color": "белый",
+            }]
+        )
+
+        self.assertEqual(response.status_code, 201)
+        order = Order.objects.get()
+        item = order.items.get()
+        self.assertEqual(order.total_price, 13800)
+        self.assertEqual(item.unit_price, 13800)
+        self.assertEqual(item.selected_size, "M")
+        self.assertEqual(item.selected_color, "белый")
+        self.assertEqual(item.sizes, "M × 1")
 
     def test_checkout_with_conflicts_creates_nothing(self):
         self._customer()
