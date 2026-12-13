@@ -145,7 +145,7 @@ class HomePageTests(TestCase):
         )
         self.assertContains(
             response,
-            'aria-label="STATUS — главная" class="status-wordmark font-blackout text-3xl uppercase leading-none text-white sm:text-4xl"',
+            'aria-label="STATUS — главная" class="status-wordmark font-wordmark text-2xl uppercase leading-none text-white sm:text-4xl"',
         )
         self.assertContains(response, "Мой профиль")
         self.assertContains(response, "01 / МАТЕРИАЛЫ")
