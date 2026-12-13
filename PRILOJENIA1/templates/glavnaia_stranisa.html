@@ -183,6 +183,12 @@
             <a href="{% url 'home' %}" aria-label="STATUS — главная" class="status-wordmark font-wordmark text-2xl uppercase leading-none text-white sm:text-4xl">STATUS</a>
 
             <div class="flex items-center justify-end gap-2 sm:gap-3">
+                <label for="currency-select-desktop" class="sr-only">Валюта</label>
+                <select id="currency-select-desktop" data-currency-select onchange="changeCurrency(this.value)" aria-label="Валюта" class="status-currency-select hidden h-10 w-[88px] cursor-pointer px-2 text-xs font-bold sm:block">
+                    <option value="KGS">KGS / сом</option>
+                    <option value="USD">USD / $</option>
+                    <option value="EUR">EUR / €</option>
+                </select>
                 <a href="{% url 'collection' %}?focus=search" aria-label="Поиск по каталогу" title="Поиск" class="status-header-button flex h-10 w-10 items-center justify-center bg-black text-white transition-colors hover:bg-white hover:text-black"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a>
                 <button type="button" data-cart-open aria-label="Корзина" title="Корзина" class="status-header-button relative flex h-10 w-10 items-center justify-center bg-black text-white transition-colors hover:bg-white hover:text-black">
                     <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
@@ -198,6 +204,14 @@
                 <a href="{% url 'out_of_stock' %}" class="hover:underline">Нет в наличии</a>
                 <a href="#lookbook" class="hover:underline">Капсула</a>
             </nav>
+            <div class="mt-4 flex justify-center border-t border-white/30 pt-4 sm:hidden">
+                <label for="currency-select-mobile" class="sr-only">Валюта</label>
+                <select id="currency-select-mobile" data-currency-select onchange="changeCurrency(this.value)" aria-label="Валюта" class="status-currency-select h-11 w-full max-w-xs px-3 text-center text-sm font-bold">
+                    <option value="KGS">KGS / сом</option>
+                    <option value="USD">USD / доллар</option>
+                    <option value="EUR">EUR / евро</option>
+                </select>
+            </div>
             <div class="mt-4 flex justify-center border-t border-white/30 pt-4">
                 {% include "includes/store_plates.html" with compact=True %}
             </div>

@@ -291,6 +291,16 @@ body header.status-header .status-header-button:hover :is(i, svg) {
     color: #000000 !important;
 }
 
+body header.status-header .status-currency-select,
+body header.status-header .status-currency-select option {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+body header.status-header .status-currency-select {
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+}
+
 body header.status-header .status-wordmark,
 body header.status-header .status-navigation a {
     color: #ffffff !important;

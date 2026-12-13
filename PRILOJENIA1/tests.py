@@ -134,6 +134,9 @@ class HomePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "glavnaia_stranisa.html")
         self.assertContains(response, 'id="products-data"')
+        self.assertContains(response, 'id="currency-select-desktop"')
+        self.assertContains(response, 'id="currency-select-mobile"')
+        self.assertContains(response, 'value="EUR"')
         self.assertContains(response, "Добро пожаловать в STATUS!")
         self.assertContains(
             response,
