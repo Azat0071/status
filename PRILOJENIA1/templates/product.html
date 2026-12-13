@@ -52,17 +52,17 @@
     <header class="status-header relative z-40 border-b-2 border-white bg-black">
         <div class="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-20 sm:px-6 lg:px-8">
             <div class="flex items-center gap-2 sm:gap-3">
-                <button type="button" onclick="navigateProductBack()" aria-label="Назад" title="Назад" class="status-header-button flex h-10 w-10 items-center justify-center border-2 border-white bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+                <button type="button" onclick="navigateProductBack()" aria-label="Назад" title="Назад" class="status-header-button flex h-10 w-10 items-center justify-center bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
                 {% if request.user.is_authenticated %}
-                    <a href="{% url 'customer_profile' %}" aria-label="Мой профиль" title="Мой профиль" class="status-header-button flex h-10 w-10 items-center justify-center border-2 border-white bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
+                    <a href="{% url 'customer_profile' %}" aria-label="Мой профиль" title="Мой профиль" class="status-header-button flex h-10 w-10 items-center justify-center bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
                 {% else %}
-                    <a href="{% url 'login' %}?next=%2Faccounts%2Fprofile%2F" aria-label="Мой профиль" title="Мой профиль" class="status-header-button flex h-10 w-10 items-center justify-center border-2 border-white bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
+                    <a href="{% url 'login' %}?next=%2Faccounts%2Fprofile%2F" aria-label="Мой профиль" title="Мой профиль" class="status-header-button flex h-10 w-10 items-center justify-center bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
                 {% endif %}
             </div>
             <a href="{% url 'home' %}" aria-label="STATUS — главная" class="status-wordmark font-wordmark text-2xl uppercase leading-none text-white sm:text-4xl">STATUS</a>
             <div class="flex items-center justify-end gap-2 sm:gap-3">
-                <a href="{% url 'collection' %}?focus=search" aria-label="Поиск по каталогу" title="Поиск" class="status-header-button flex h-10 w-10 items-center justify-center border-2 border-white bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a>
-                <button type="button" data-cart-open aria-label="Корзина" title="Корзина" class="status-header-button relative flex h-10 w-10 items-center justify-center border-2 border-white bg-black text-white hover:bg-white hover:text-black">
+                <a href="{% url 'collection' %}?focus=search" aria-label="Поиск по каталогу" title="Поиск" class="status-header-button flex h-10 w-10 items-center justify-center bg-black text-white hover:bg-white hover:text-black"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a>
+                <button type="button" data-cart-open aria-label="Корзина" title="Корзина" class="status-header-button relative flex h-10 w-10 items-center justify-center bg-black text-white hover:bg-white hover:text-black">
                     <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
                     <span id="cart-count-badge" data-cart-badge class="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center bg-white text-[9px] text-black hidden">0</span>
                 </button>

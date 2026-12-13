@@ -274,7 +274,7 @@ body header.status-header {
 
 body header.status-header .status-header-button {
     background-color: #000000 !important;
-    border-color: #ffffff !important;
+    border: 0 !important;
     color: #ffffff !important;
 }
 
