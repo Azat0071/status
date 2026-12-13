@@ -1,0 +1,40 @@
+[33mcommit 252c6bc35ce43a8702bdbdff609ae66b97a1f0bf[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Azat0071 <330441402+Azat0071@users.noreply.github.com>
+Date:   Sun Nov 29 01:10:06 2026 +0600
+
+    Исправил размеры и активную кнопку нижнего меню
+    
+    Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+ PRILOJENIA1/static/PRILOJENIA1/css/light-theme.css | 34 [32m++++++++++++++++++++++++++++++++++[m
+ PRILOJENIA1/templates/collection.html              |  2 [32m+[m[31m-[m
+ PRILOJENIA1/templates/glavnaia_stranisa.html       |  6 [32m+++[m[31m---[m
+ PRILOJENIA1/templates/out_of_stock.html            |  2 [32m+[m[31m-[m
+ PRILOJENIA1/templates/product.html                 |  2 [32m+[m[31m-[m
+ PRILOJENIA1/tests.py                               |  8 [32m++++++++[m
+ 6 files changed, 48 insertions(+), 6 deletions(-)
+
+[33mcommit f6140f8b836f97a104f6278c4de2dc7af5053e84[m
+Author: Azat0071 <330441402+Azat0071@users.noreply.github.com>
+Date:   Sun Nov 29 01:00:34 2026 +0600
+
+    Обновил мобильную навигацию сайта
+    
+    Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+ PRILOJENIA1/templates/glavnaia_stranisa.html | 29 [32m++++++++++++++[m[31m---------------[m
+ 1 file changed, 14 insertions(+), 15 deletions(-)
+
+[33mcommit 810603b8095622e0c7b3f92258224d87aba660c3[m
+Author: Azat0071 <330441402+Azat0071@users.noreply.github.com>
+Date:   Sun Nov 29 00:32:51 2026 +0600
+
+    Убрал демо-товары при запуске Render
+    
+    Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+ PRILOJENIA1/templates/glavnaia_stranisa.html |  2 [32m+[m[31m-[m
+ PRILOJENIA1/tests.py                         |  2 [32m+[m[31m-[m
+ README.md                                    |  9 [32m+++++[m[31m----[m
+ start.sh                                     | 12 [31m------------[m
+ 4 files changed, 7 insertions(+), 18 deletions(-)
