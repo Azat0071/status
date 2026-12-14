@@ -126,8 +126,35 @@ class Product(models.Model):
 
     @property
     def color_options(self):
+        variants = [variant.name for variant in self.color_variants.all()]
+        if variants:
+            return variants
         colors = [value.strip() for value in self.available_colors.split(",") if value.strip()]
         return colors or ([self.color] if self.color else [])
+
+
+class ProductColor(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="color_variants",
+        verbose_name="Товар",
+    )
+    name = models.CharField("Цвет", max_length=80)
+
+    class Meta:
+        ordering = ("pk",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("product", "name"),
+                name="unique_product_color_name",
+            ),
+        ]
+        verbose_name = "цвет товара"
+        verbose_name_plural = "цвета товара"
+
+    def __str__(self):
+        return self.name
 
 
 class FeaturedLook(models.Model):

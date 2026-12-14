@@ -12,12 +12,14 @@ from django.urls import reverse
 from django.contrib.auth import SESSION_KEY
 from django.utils.crypto import get_random_string
 
+from .admin import ProductSizeAdminForm
 from .models import (
     CustomerProfile,
     FeaturedLook,
     Order,
     OrderItem,
     Product,
+    ProductColor,
     ProductImage,
     ProductSize,
     RestockRequest,
@@ -1372,6 +1374,29 @@ class StoreStockTests(TestCase):
             items[self.product.pk]["other_stores"][0]["store"], self.second
         )
 
+    def test_product_color_rows_override_legacy_color_text(self):
+        ProductColor.objects.create(product=self.product, name="Белый")
+        ProductColor.objects.create(product=self.product, name="Синий")
+
+        self.assertEqual(self.product.color_options, ["Белый", "Синий"])
+
+    def test_admin_size_form_accepts_letter_and_numeric_sizes(self):
+        for field_name, value, expected in (
+            ("letter_size", "XL", "XL"),
+            ("numeric_size", "44", "44"),
+        ):
+            with self.subTest(field=field_name):
+                form = ProductSizeAdminForm(data={
+                    "product": self.product.pk,
+                    "store": self.main.pk,
+                    "quantity": 3,
+                    "letter_size": value if field_name == "letter_size" else "",
+                    "numeric_size": value if field_name == "numeric_size" else "",
+                })
+
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.save().size, expected)
+
     def test_product_page_renders_color_size_and_sale_price(self):
         self.product.available_colors = "Красный, белый, синий"
         self.product.discount_percent = 20
@@ -1513,6 +1538,7 @@ class StoreStockTests(TestCase):
                 "sizes": "M × 1",
                 "selected_size": "",
                 "selected_color": "",
+                "image": "/media/products/polo.jpg",
                 "unit_price": 18400,
             }],
         )

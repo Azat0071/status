@@ -580,6 +580,10 @@
                 const selectedVariant = variant ? `, ${variant}` : '';
                 const sizes = item.sizes ? `, остатки: ${item.sizes}` : '';
                 message.push(`• ${item.name} × ${item.quantity}${selectedVariant}${sizes} — ${itemTotal.toLocaleString('ru-RU')} сом`);
+                if (item.image) {
+                    const imageUrl = new URL(item.image, window.location.origin).toString();
+                    message.push(`Фото товара: ${imageUrl}`);
+                }
             });
             message.push(`Сумма по точке: ${Number(order.total).toLocaleString('ru-RU')} сом`, '');
         });

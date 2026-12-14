@@ -53,7 +53,8 @@ def stock_map(grouped):
 
 def _products_with_sizes():
     return Product.objects.filter(is_available=True).prefetch_related(
-        "sizes__store"
+        "sizes__store",
+        "color_variants",
     ).order_by("-created_at")
 
 

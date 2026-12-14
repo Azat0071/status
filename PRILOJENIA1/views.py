@@ -149,7 +149,7 @@ def glavnaia_stranisa(request):
 def featured_look_detail(request, pk):
     featured_look = get_object_or_404(
         FeaturedLook.objects.filter(is_active=True)
-        .prefetch_related("products__sizes__store"),
+        .prefetch_related("products__sizes__store", "products__color_variants"),
         pk=pk,
     )
     products = []
@@ -200,7 +200,7 @@ def collection(request):
 
 def product_detail(request, pk):
     product = get_object_or_404(
-        Product.objects.prefetch_related("gallery_images"),
+        Product.objects.prefetch_related("gallery_images", "color_variants"),
         pk=pk,
         is_available=True,
     )
@@ -262,7 +262,9 @@ def _availability_report(lines, *, lock=False):
     """Сверяет корзину с остатками: что доступно, что короче, что ушло."""
     product_ids = {product_id for product_id, _, _, _ in lines}
 
-    products_query = Product.objects.filter(pk__in=product_ids, is_available=True)
+    products_query = Product.objects.filter(
+        pk__in=product_ids, is_available=True
+    ).prefetch_related("color_variants")
     stocks_query = ProductSize.objects.filter(product__in=product_ids)
     if lock:
         products_query = products_query.select_for_update().order_by("pk")
@@ -525,6 +527,11 @@ def _orders_payload(orders):
                     "sizes": item.sizes,
                     "selected_size": item.selected_size,
                     "selected_color": item.selected_color,
+                    "image": (
+                        item.product.image.url
+                        if item.product is not None and item.product.image
+                        else ""
+                    ),
                     "unit_price": item.unit_price,
                 }
                 for item in order.items.all()

@@ -1,7 +1,9 @@
+from django import forms
 from django.contrib import admin
 from django.contrib import messages
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import ValidationError
 from django.contrib.sessions.models import Session
 from django.db.models import (
     BooleanField,
@@ -26,6 +28,7 @@ from .models import (
     Order,
     OrderItem,
     Product,
+    ProductColor,
     ProductImage,
     ProductSize,
     RestockRequest,
@@ -110,11 +113,65 @@ def _parse_sizes(sizes_field):
     return result
 
 
+class ProductColorInline(TabularInline):
+    model = ProductColor
+    extra = 1
+    fields = ("name",)
+    verbose_name = "Цвет товара"
+    verbose_name_plural = "Цвета: добавляйте отдельной строкой"
+
+
+class ProductSizeAdminForm(forms.ModelForm):
+    letter_size = forms.CharField(
+        label="Буквенный размер",
+        required=False,
+        max_length=20,
+        help_text="Например: XS, S, M, L, XL.",
+    )
+    numeric_size = forms.IntegerField(
+        label="Числовой размер",
+        required=False,
+        min_value=1,
+        max_value=999,
+        help_text="Например: 42, 44, 46.",
+    )
+
+    class Meta:
+        model = ProductSize
+        fields = ("product", "store", "quantity")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            if self.instance.size.isdigit():
+                self.initial["numeric_size"] = int(self.instance.size)
+            else:
+                self.initial["letter_size"] = self.instance.size
+
+    def clean(self):
+        cleaned_data = super().clean()
+        letter_size = (cleaned_data.get("letter_size") or "").strip()
+        numeric_size = cleaned_data.get("numeric_size")
+        if bool(letter_size) == (numeric_size is not None):
+            raise ValidationError("Заполните только одно поле размера: буквенное или числовое.")
+        cleaned_data["size"] = letter_size or str(numeric_size)
+        return cleaned_data
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.size = self.cleaned_data["size"]
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
+
+
 class ProductSizeInline(TabularInline):
     model = ProductSize
+    form = ProductSizeAdminForm
     extra = 2
     can_delete = False
-    fields = ("store", "size", "quantity", "stock_hint")
+    fields = ("store", "letter_size", "numeric_size", "quantity", "stock_hint")
     readonly_fields = ("stock_hint",)
     verbose_name = "Размер и остаток"
     verbose_name_plural = "Остатки по размерам и точкам"
@@ -178,7 +235,7 @@ class ProductAdmin(ModelAdmin):
     search_fields = ("name", "sku", "description", "brand", "material", "color")
     list_editable = ("is_available",)
     list_per_page = 25
-    inlines = (ProductSizeInline, ProductImageInline)
+    inlines = (ProductColorInline, ProductSizeInline, ProductImageInline)
     actions = ("publish_products", "unpublish_products", "duplicate_products")
     fieldsets = (
         ("Основная информация", {
@@ -188,7 +245,7 @@ class ProductAdmin(ModelAdmin):
             "fields": ("price", "cost_price", "discount_percent", "image"),
         }),
         ("Характеристики (необязательно)", {
-            "fields": ("brand", "color", "available_colors", "material", "search_keywords"),
+            "fields": ("brand", "material", "search_keywords"),
         }),
         ("Публикация", {
             "fields": ("is_available", "created_at"),
@@ -302,6 +359,7 @@ class ProductAdmin(ModelAdmin):
 class ProductSizeAdmin(ModelAdmin):
     """Склад: быстрый приход, корректировка и фильтры по остаткам."""
 
+    form = ProductSizeAdminForm
     list_display = (
         "product_link",
         "store",
